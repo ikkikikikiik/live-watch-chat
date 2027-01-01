@@ -30,10 +30,15 @@
 
 ## 測試環境
 
-| 桌面環境 | 代理 | 測試結果 |
+| 桌面環境 | 代理 | 驗證狀態 |
 | --- | --- | --- |
 | Hyprland | OpenAI Codex | 實際陪看直播 |
 | Hyprland | Google Antigravity | 整合測試通過 |
+| Windows | OpenAI Codex 或 Google Antigravity | 預期可用，尚未實測 |
+| macOS | OpenAI Codex 或 Google Antigravity | 預期可用，尚未實測 |
+| 其他 Linux 桌面 | OpenAI Codex 或 Google Antigravity | 預期可用，尚未實測 |
+
+預期可用的組合採用瀏覽器分享模式，需能同時分享分頁畫面與音訊。
 
 ## 使用時
 
