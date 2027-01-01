@@ -28,18 +28,9 @@
 
 想直接執行指令？在原始碼目錄執行 `python install.py codex` 或 `python install.py agy`。安裝器只用 Python 標準函式庫。詳見 [安裝及更新](INSTALL.md)。
 
-## 哪些環境測過？
+## 測試環境
 
-**目前最有把握的組合是 Omarchy Linux、Hyprland、Brave 和 Codex CLI。** 這套原生流程實際陪看過直播，確認能擷取指定播放器與獨立音軌、本機辨識日語、左右排版，以及生成繁中留言和引用回覆。
-
-| 環境與代理 | 已驗證範圍 |
-| --- | --- |
-| Omarchy / Hyprland 0.57.2 + Brave 159 + Codex CLI 0.180.0 | 實際直播陪看。測試機使用 Python 3.14，原生擷取使用 grim、PulseAudio 相容指令與 systemd 使用者服務 |
-| 同一台 Linux + Antigravity CLI 1.6.4（agy） | 已驗證登入檢查、模型清單、Whisper 載入與模擬回覆整合。尚未驗證完整實播 |
-| 兩版瀏覽器模式 | Linux 上以合成影音和模擬 CLI 回覆測過音軌、斷線與接話。另以 Chromium 測過聊天室介面 |
-| Windows、macOS、其他 Linux 桌面 | 提供瀏覽器分享模式，尚未在各平台實機驗證。需要能分享分頁音訊的桌面瀏覽器 |
-
-實播紀錄來自開發期間。後續新增的路人、搜尋、自然語言控制與關窗停止，主要以自動化測試驗證。實際搜尋能力與模型判斷仍取決於 CLI、帳號及模型。
+我們在 **Hyprland** 上用 **OpenAI Codex** 實際陪看直播，也完成了 **Google Antigravity** 的整合測試。
 
 ## 使用時
 
