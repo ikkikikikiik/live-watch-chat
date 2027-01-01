@@ -30,7 +30,10 @@
 
 ## 測試環境
 
-我們在 **Hyprland** 上用 **OpenAI Codex** 實際陪看直播，也完成了 **Google Antigravity** 的整合測試。
+| 桌面環境 | 代理 | 測試結果 |
+| --- | --- | --- |
+| Hyprland | OpenAI Codex | 實際陪看直播 |
+| Hyprland | Google Antigravity | 整合測試通過 |
 
 ## 使用時
 
