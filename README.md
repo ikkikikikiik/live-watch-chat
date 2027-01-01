@@ -1,6 +1,7 @@
-# Live Watch Chat ｜ 實況聊天室
+# Live Watch Chat ｜ AI 實況聊天室
 
-**一個人看片，也能有一整排人跟你接梗。** 把正在看的影片或直播放在左邊，右邊是一群用台灣繁中聊天的 AI 模擬觀眾。你可以加入討論、引用某個人的留言，或請大家先安靜一下。
+**一個人看紅白也不寂寞（？？？）** 把正在看的影片或直播放在左邊，右邊是一群用台灣繁中聊天的 AI 模擬觀眾，而且燒的是你的 Coding Agent 的扣打。
+目前只有用 Google Antigravity 跟 ChatGPT Codex 測過，但 Claude Code 之類的代理應該都能用。
 
 ![左側是 YOASOBI 在 NHK 紅白歌合戰的演唱特寫，右側是 Codex 生成的繁中實況聊天室](docs/images/kohaku-yoasobi.png)
 
@@ -32,11 +33,11 @@
 
 | 桌面環境 | 代理 | 驗證狀態 |
 | --- | --- | --- |
-| Hyprland | OpenAI Codex | 實際陪看直播 |
+| Hyprland | ChatGPT Codex | 實際陪看直播 |
 | Hyprland | Google Antigravity | 整合測試通過 |
-| Windows | OpenAI Codex 或 Google Antigravity | 預期可用，尚未實測 |
-| macOS | OpenAI Codex 或 Google Antigravity | 預期可用，尚未實測 |
-| 其他 Linux 桌面 | OpenAI Codex 或 Google Antigravity | 預期可用，尚未實測 |
+| Windows | ChatGPT Codex 或 Google Antigravity | 預期可用，尚未實測 |
+| macOS | ChatGPT Codex 或 Google Antigravity | 預期可用，尚未實測 |
+| 其他 Linux 桌面 | ChatGPT Codex 或 Google Antigravity | 預期可用，尚未實測 |
 
 預期可用的組合採用瀏覽器分享模式，需能同時分享分頁畫面與音訊。
 
