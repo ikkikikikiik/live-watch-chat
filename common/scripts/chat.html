@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>實況聊天室 ｜ {{LABEL}}</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#18181b;color:#efeff1;font:15px/1.5 system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}
+button,textarea {color:inherit;font:inherit}
+button {cursor:pointer;background:transparent;border:0;border-radius:5px;padding:4px 7px}
+button:hover:not(:disabled) {background:#ffffff1c}
+button:disabled {opacity:.5;cursor:default}
+:focus-visible {outline:2px solid #bf94ff}
+header {border-bottom:1px solid #ffffff20;position:relative;flex:none}
+.bar {display:flex;align-items:center;padding:9px 12px;gap:9px}
+.bar strong {font-size:15px;letter-spacing:.04em;flex:none}
+.bar strong::before {content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#eb394b;margin-right:7px;vertical-align:2px}
+small,#stats {font-size:12px;color:#adadb8}
+#model-badge {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stop {margin-left:auto;font-size:13px;color:#dedee3;flex:none}
+#stats {padding:0 14px 8px;overflow-wrap:anywhere}
+#stats summary {cursor:pointer}
+#stats div {padding-top:5px}
+.log-wrap {position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+main {overflow-y:auto;flex:1;padding:8px 8px 12px;scrollbar-width:thin;scrollbar-color:#53535f transparent;overflow-anchor:none}
+p {position:relative;padding:4px 8px;margin:0;overflow-wrap:anywhere;border-radius:4px}
+p:hover,p:focus-within {background:#ffffff0e}
+p.mine {border-left:2px solid #a970ff;background:#a970ff14;padding-left:6px}
+.author {font-weight:700}
+.reply {position:absolute;right:3px;top:-2px;background:#303036;color:#efeff1;opacity:0;padding:2px 7px;box-shadow:0 1px 5px #0006}
+p:hover .reply,p:focus-within .reply {opacity:1}
+.reply:hover:not(:disabled) {background:#46464f}
+@media (hover:none) { .reply {opacity:1;position:static;background:none;box-shadow:none;color:#adadb8} }
+.quote {display:block;color:#adadb8;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#latest {position:absolute;bottom:12px;align-self:center;background:#333339;box-shadow:0 2px 10px #0008;z-index:2;padding:6px 14px;font-size:13px;border-radius:18px}
+footer {padding:8px 12px 12px;flex:none;position:relative}
+#chat-input {display:block;box-sizing:border-box;width:100%;field-sizing:content;min-height:42px;max-height:6lh;resize:none;background:#252529;border:1px solid #67676b;border-radius:7px;padding:9px 11px;line-height:1.45}
+#chat-input:focus {outline:2px solid #a970ff;outline-offset:-2px;background:#101012}
+#chat-input::placeholder {color:#b7b7c2}
+.actions {margin-top:8px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+#send-button {background:#9147ff;font-size:14px;font-weight:650;flex:none;padding:5px 15px}
+#send-button:hover:not(:disabled) {background:#772ce8}
+#cancel {float:right;padding:0 7px}
+#preview {padding:6px;background:#29292e;border-radius:6px 6px 0 0}
+#notice {color:#cfb3ff;font-size:13px;overflow-wrap:anywhere}
+#notice:not(:empty) {padding:4px 2px 8px}
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+<header>
+<div class="bar"><strong>實況聊天室</strong><small id="model-badge"></small><button id="stop" type="button">停止轉播</button></div>
+<details id="stats"><summary>本場資訊</summary><div></div></details>
+</header>
+<div class="log-wrap">
+  <main role="log" aria-label="實況聊天室留言"></main>
+  <button id="latest" type="button" hidden>↓ 回到最新留言</button>
+</div>
+<footer>
+  <div id="notice" role="alert"></div>
+  <div id="preview" hidden><button id="cancel" aria-label="取消引用">×</button><span class="quote"></span></div>
+  <form id="chat-form">
+    <label for="chat-input" class="sr-only">加入聊天室討論</label>
+    <textarea id="chat-input" rows="1" maxlength="300" placeholder="輸入訊息加入討論"></textarea>
+    <div class="actions"><small id="status">正在連線…</small><button id="send-button" type="submit">聊天</button></div>
+  </form>
+</footer>
+<script>
+const chat = document.querySelector('main')
+const latest = document.querySelector('#latest')
+const statusLine = document.querySelector('#status')
+const form = document.querySelector('#chat-form')
+const input = document.querySelector('#chat-input')
+const sendButton = document.querySelector('#send-button')
+
+let stopped = false
+document.querySelector('#stop').onclick = () => {
+  stopped = true
+  fetch(location.pathname,{method:'POST'})
+}
+window.addEventListener('pagehide', () => {
+  if (!stopped) navigator.sendBeacon(location.pathname + '/closing', '')
+})
+
+function atBottom() {
+  return chat.scrollHeight - chat.clientHeight - chat.scrollTop < 24
+}
+let unread = 0
+function showUnread() {
+  latest.hidden = atBottom()
+  if (latest.hidden) unread = 0
+  latest.textContent = unread ? '↓ ' + unread + ' 則新留言' : '↓ 回到最新留言'
+}
+let following = true
+chat.onscroll = () => {
+  following = atBottom()
+  showUnread()
+}
+new ResizeObserver(() => {
+  if (following) chat.scrollTop = chat.scrollHeight
+  showUnread()
+}).observe(chat)
+latest.onclick = () => {
+  chat.scrollTop = chat.scrollHeight
+  latest.hidden = true
+}
+
+const preview = document.querySelector('#preview')
+const notice = document.querySelector('#notice')
+let replying = null
+
+function selectReply(item) {
+  replying = item
+  preview.hidden = !item
+  preview.querySelector('span').textContent = item ? '回覆 ' + item.name + '：' + item.text : ''
+  notice.textContent = ''
+  input.focus()
+}
+document.querySelector('#cancel').onclick = () => selectReply(null)
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.isComposing) return
+  if (replying) selectReply(null)
+})
+
+function appendMessage(item) {
+  const follow = atBottom()
+  const row = document.createElement('p')
+  row.id = 'msg-' + item.id
+  if (item.role === 'user') row.className = 'mine'
+  if (item.quote) {
+    const quote = document.createElement('span')
+    quote.className = 'quote'
+    quote.textContent = '↳ ' + item.quote.name + '：' + item.quote.text
+    quote.title = quote.textContent
+    row.append(quote)
+  }
+  const name = document.createElement('b')
+  if (item.role !== 'user') name.className = 'author'
+  name.textContent = item.name
+  name.style.color = item.color
+  const reply = document.createElement('button')
+  reply.className = 'reply'
+  reply.textContent = '↩'
+  reply.title = '回覆'
+  reply.setAttribute('aria-label','回覆 ' + item.name)
+  reply.onclick = () => selectReply(item)
+  row.append(name, '：', item.text, reply)
+  chat.append(row)
+  if (item.applied) markApplied(item)
+  if (chat.childElementCount > 300) {
+    const height = chat.firstChild.offsetHeight
+    chat.firstChild.remove()
+    if (!follow) chat.scrollTop -= height
+  }
+  if (follow) {
+    chat.scrollTop = chat.scrollHeight
+    latest.hidden = true
+  } else {
+    unread++
+    showUnread()
+  }
+}
+
+const seenIds = new Set()
+const queue = []
+
+function showNext() {
+  if (queue.length) appendMessage(queue.shift())
+}
+setInterval(showNext, 1600)
+
+function markApplied(item) {
+  const row = document.getElementById('msg-' + item.id)
+  if (!row || row.querySelector('.applied')) return
+  const action = item.applied
+  const changes = []
+  if (action.pace) changes.push('頻率 · ' + paceNames[action.pace])
+  if ('pause_seconds' in action) changes.push(action.pause_seconds ? '暫停 ' + action.pause_seconds + ' 秒' : '恢復聊天')
+  if ('topic' in action) changes.push(action.topic ? '接下來聊「' + action.topic + '」' : '自由聊')
+  const label = document.createElement('small')
+  label.className = 'applied'
+  label.style.display = 'block'
+  label.textContent = '✓ ' + changes.join(' · ')
+  const follow = atBottom()
+  row.append(label)
+  if (follow) chat.scrollTop = chat.scrollHeight
+}
+
+function ingest(items) {
+  for (const item of items) {
+    if (seenIds.has(item.id)) {
+      if (item.applied) markApplied(item)
+      continue
+    }
+    seenIds.add(item.id)
+    queue.push(item)
+    if (item.role === 'user') {
+      while (queue.length) showNext()
+    }
+  }
+  while (queue.length > 4) showNext()
+  showNext()
+}
+
+input.addEventListener('keydown', (event) => {
+  if (event.isComposing || event.keyCode === 229) return
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault()
+    form.requestSubmit()
+  }
+})
+
+const paceNames = {quiet:'安靜',lively:'熱鬧',auto:'自動'}
+let sending = false
+form.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  const draft = input.value
+  const text = draft.trim()
+  if (!text || sending) return
+  const selected = replying
+  notice.textContent = ''
+  sending = true
+  sendButton.disabled = true
+  try {
+    const res = await fetch(location.pathname + '/message', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text, reply:selected?.id ?? null})
+    })
+    if (res.status === 409) {
+      selectReply(null)
+      notice.textContent = '原留言已過期，請重新選擇引用或直接送出'
+      return
+    }
+    if (res.status === 429) {
+      statusLine.textContent = '等待回覆的留言太多，請稍後再送出'
+      return
+    }
+    if (!res.ok) throw new Error('send failed')
+    const {messages} = await res.json()
+    if (input.value === draft) input.value = ''
+    if (replying === selected) selectReply(null)
+    ingest(messages)
+    latest.onclick()
+    statusLine.textContent = '已送出，等待觀眾接話…'
+  } catch {
+    statusLine.textContent = '送出失敗，請確認轉播仍在進行'
+  } finally {
+    sending = false
+    sendButton.disabled = false
+    input.focus()
+  }
+})
+
+const modelBadge = document.querySelector('#model-badge')
+function updateStats(stats) {
+  if (!stats) return
+  if (stats.model) {
+    modelBadge.textContent = stats.model
+    modelBadge.title = '驅動模型：' + stats.model
+  }
+  window.captureFrames = stats.frames
+  const delay = stats.delay == null ? '尚無回覆' : '處理 ' + stats.delay + ' 秒'
+  document.querySelector('#stats summary').textContent =
+    '本場 ' + stats.calls + ' 次 · ' + (stats.paused ? '暫停中 · ' + stats.paused + ' 秒' : paceNames[stats.pace]) + (stats.topic ? ' · 已指定話題' : '')
+  document.querySelector('#stats div').textContent =
+    stats.model + ' · ' + delay + (stats.topic ? ' · ' + stats.topic : '') +
+    ' · 近 60 分鐘 ' + stats.hour + ' / ' + (stats.limit || '不限') +
+    ' 次 · 待回覆 ' + stats.queued + ' · 語音 ' + stats.language +
+    ' · ' + stats.activity + ' · 每組約 ' + stats.frames*3 + ' 秒 · 略過 ' + stats.skipped +
+    ' · 記住 ' + stats.events + ' 個重點'
+}
+
+let missedFeeds = 0
+async function refresh() {
+  try {
+    const res = await fetch(location.pathname + '/feed')
+    if (!res.ok) throw new Error('feed failed')
+    const {status, messages, stats} = await res.json()
+    updateStats(stats)
+    missedFeeds = 0
+    statusLine.textContent = status
+    if (Array.isArray(messages)) ingest(messages)
+  } catch {
+    statusLine.textContent = '轉播已停止或連線中斷'
+    if (++missedFeeds === 3) window.dispatchEvent(new Event('chat-disconnected'))
+  } finally {
+    setTimeout(refresh, 1000)
+  }
+}
+refresh()
+</script>
+</html>

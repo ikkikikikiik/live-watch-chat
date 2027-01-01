@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.zip
+.source.json
+.venv/
+.env
+node_modules/
+.DS_Store

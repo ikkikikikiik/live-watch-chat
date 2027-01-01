@@ -1,0 +1,4 @@
+interface:
+  display_name: "實況聊天室"
+  short_description: "跟著正在播放的影片或直播，用繁體中文即時討論與接梗"
+  default_prompt: "使用 $live-watch-chat 幫現在播放的影片開一個實況聊天室，放在影片右邊。"

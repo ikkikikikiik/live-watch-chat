@@ -1,0 +1,134 @@
+<section style="padding:8px 16px;border-bottom:1px solid #39363e">
+  <button id="share">分享節目分頁</button>
+  <small id="source" role="status"></small>
+  <details><summary>分享範圍與用量</summary>
+    請只選節目分頁。截圖、本機語音辨識稿和留言會送給 {{LABEL}}，持續消耗額度。停止分享會結束轉播。
+  </details>
+</section>
+<script>
+(() => {
+  const button = document.querySelector('#share')
+  const info = document.querySelector('#source')
+  const video = document.createElement('video')
+  video.muted = true
+  video.playsInline = true
+  const canvas = document.createElement('canvas')
+  const context = canvas.getContext('2d')
+  let stream, timer, recorder, ended = false
+  info.textContent = '請勾選分享分頁音訊'
+
+  function finish() {
+    if (ended) return
+    ended = true
+    clearInterval(timer)
+    stream?.getTracks().forEach(track => track.stop())
+    info.textContent = '已停止分享'
+    navigator.sendBeacon(location.pathname, '')
+  }
+  document.querySelector('#stop').addEventListener('click', finish)
+  window.addEventListener('pagehide', () => { if (stream) finish() })
+  window.addEventListener('chat-disconnected', finish)
+
+  async function pause() {
+    if (ended || !stream) return
+    clearInterval(timer)
+    stream.getTracks().forEach(track => track.stop())
+    stream = null
+    frames = []
+    info.textContent = '影音中斷。請重新選擇節目分頁並勾選分享音訊。'
+    try {
+      await fetch(location.pathname + '/pause', {method:'POST'})
+      button.disabled = false
+    } catch { finish() }
+  }
+
+  function record() {
+    const track = stream.getAudioTracks()[0]
+    if (!track || track.muted || track.readyState !== 'live' || !window.MediaRecorder) return null
+    try {
+      const r = new MediaRecorder(new MediaStream([track]), {audioBitsPerSecond: 64000})
+      r.start()
+      return r
+    } catch { return null }
+  }
+
+  function audioData(r) {
+    if (!r || r.state === 'inactive') return Promise.resolve('')
+    return new Promise(resolve => {
+      const chunks = []
+      r.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }
+      r.onerror = () => resolve('')
+      r.onstop = () => {
+        if (!chunks.length) return resolve('')
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result.split(',')[1])
+        reader.onerror = () => resolve('')
+        reader.readAsDataURL(new Blob(chunks, {type:r.mimeType}))
+      }
+      r.stop()
+    })
+  }
+
+  let frames = []
+  async function sample() {
+    if (ended || !stream) return
+    const active = stream
+    if (!video.videoWidth || video.readyState < 2 || recorder.state !== 'recording') return pause()
+    const scale = Math.min(1, 1280 / video.videoWidth, 720 / video.videoHeight)
+    canvas.width = Math.round(video.videoWidth * scale)
+    canvas.height = Math.round(video.videoHeight * scale)
+    context.drawImage(video, 0, 0, canvas.width, canvas.height)
+    frames.push(canvas.toDataURL('image/jpeg', 0.78).split(',')[1])
+    if (frames.length < (window.captureFrames || 3)) return
+    const images = frames
+    frames = []
+    const audio = await audioData(recorder)
+    if (ended || active !== stream) return
+    recorder = record()
+    if (!audio || !recorder) return pause()
+    const response = await fetch(location.pathname + '/media', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({images, audio})
+    })
+    if (active !== stream) return
+    if (!response.ok) return pause()
+    info.textContent = '正在分享影音'
+  }
+
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    button.disabled = true
+    info.textContent = '此瀏覽器無法分享畫面，請用桌面版 Chrome 或 Edge 開啟本機網址。'
+  }
+  button.onclick = async () => {
+    button.disabled = true
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video:true, audio:true, selfBrowserSurface:'exclude', systemAudio:'exclude'
+      })
+      const track = stream.getAudioTracks()[0]
+      if (!track || !window.MediaRecorder) return pause()
+      stream.getVideoTracks()[0].onended = finish
+      track.onended = track.onmute = pause
+      video.srcObject = stream
+      await video.play()
+      recorder = record()
+      if (!recorder) return pause()
+      info.textContent = '正在檢查影音'
+      let busy = false
+      timer = setInterval(async () => {
+        if (busy) return
+        busy = true
+        const active = stream
+        try { await sample() }
+        catch { if (active === stream) await pause() }
+        finally { busy = false }
+      }, 3000)
+    } catch {
+      stream?.getTracks().forEach(track => track.stop())
+      stream = null
+      info.textContent = '未能分享，請檢查錄製權限後再試'
+      button.disabled = false
+    }
+  }
+})()
+</script>
